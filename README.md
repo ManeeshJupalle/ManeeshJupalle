@@ -1,74 +1,62 @@
 <div align="center">
 
-<!-- Animated gradient banner -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0A66C2,50:8E2DE2,100:4A00E0&height=180&section=header&text=Hi%2C%20I'm%20Maneesh%20Jupalle%20%F0%9F%91%8B&fontSize=40&fontColor=ffffff&animation=fadeIn&fontAlignY=36&desc=Software%20Engineer%20%C2%B7%20AI%2FML%20%C2%B7%20Builder&descSize=17&descAlignY=56" width="100%"/>
-
-<!-- Typing subtitle -->
-<a href="https://buildwithmaneesh.com">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=2800&pause=700&color=58A6FF&center=true&vCenter=true&width=640&lines=Software+Engineer+%7C+AI%2FML+Engineer;Research+Data+Analyst+%40+UIC+Cancer+Center;Shipping+local-first+AI+in+Rust+%26+Python;MCP+servers%2C+agents+%26+dev+tools;Open+to+full-time+SWE+%2F+ML+roles" alt="Typing SVG" />
-</a>
-
-<br><br>
-
-<a href="https://www.linkedin.com/in/maneeshjupalle"><img src="https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white"/></a>
-<a href="mailto:Ljupa1@uic.edu"><img src="https://img.shields.io/badge/Email-Contact-EA4335?style=for-the-badge&logo=gmail&logoColor=white"/></a>
-<a href="https://buildwithmaneesh.com"><img src="https://img.shields.io/badge/Portfolio-Visit-8E2DE2?style=for-the-badge&logo=google-chrome&logoColor=white"/></a>
-<img src="https://komarev.com/ghpvc/?username=ManeeshJupalle&style=for-the-badge&color=58A6FF&label=Profile+Views"/>
-
-<br>
-
-<img src="https://img.shields.io/badge/Open_to-Full--time_SWE_%2F_ML_roles-2EA043?style=flat-square"/>
-
-<br><br>
-
-🎓 **MS Computer Science @ University of Illinois Chicago** · GPA **3.80** · May 2026<br>
-🔬 **Research Data Analyst @ UIC Cancer Center** — applied AI for clinical & research work<br>
-💼 Previously **Software Engineer @ VMware by Broadcom** (Workspace ONE)<br>
-🏆 **1st Place — Microsoft Hack with Chicago** · ⚡ **Perplexity Campus Partner**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/duel-dark.svg">
+  <img src="./assets/duel-light.svg" width="100%" alt="The Daily Duel: a pixel-art city where each tower is one day of my last week on GitHub. Days I shipped, I hold the tower. Days I skipped, King Bug takes it.">
+</picture>
 
 </div>
 
----
+<!--DUEL:START-->
+<p align="center"><sub><b>Today in Repo City:</b> city secure · 113 contributions this week · 13-day streak · towers held 7/7<br>Rebuilt every 6 hours from my real GitHub activity. Light mode tells my side. Dark mode tells King Bug&#39;s.</sub></p>
+<!--DUEL:END-->
 
-## ⚡ Right Now
+## Hi, I'm Maneesh
 
-```python
-maneesh = {
-    "role":     "Software Engineer · AI/ML",
-    "now":      "Research Data Analyst @ UIC Cancer Center",
-    "building": ["Hirecraft", "UIC Loop"],
-    "shipped":  ["Auricle", "Sentinel MCP", "Synapse"],
-    "focus":    ["local-first AI", "MCP & agent tooling", "AI for healthcare"],
-    "seeking":  "Full-time SWE / ML roles",
-}
-```
+Software engineer working in AI/ML. I build local-first AI, MCP servers and agent tooling, and I'm **open to full-time SWE / ML roles**.
 
----
+<a href="https://buildwithmaneesh.com"><img alt="Portfolio" src="https://img.shields.io/badge/portfolio-buildwithmaneesh.com-0891b2?style=flat-square&labelColor=141a3c"></a>
+<a href="https://www.linkedin.com/in/maneeshjupalle"><img alt="LinkedIn" src="https://img.shields.io/badge/linkedin-maneeshjupalle-0891b2?style=flat-square&labelColor=141a3c"></a>
+<a href="mailto:Ljupa1@uic.edu"><img alt="Email" src="https://img.shields.io/badge/email-Ljupa1%40uic.edu-c026d3?style=flat-square&labelColor=141a3c"></a>
 
-## 🛠️ Tech Stack
+- **Now:** Research Data Analyst at UIC Cancer Center, applying AI to clinical and research work
+- **Before:** Software Engineer at VMware by Broadcom (Workspace ONE)
+- **Education:** MS Computer Science, University of Illinois Chicago · GPA 3.80 · May 2026
+- **Wins:** 1st place, Microsoft Hack with Chicago · Perplexity Campus Partner
+
+## The towers I'm defending
+
+| Project | What it is | Status |
+| :-- | :-- | :-- |
+| [Hirecraft](https://hirecraftapp.com) | AI-powered career platform | Building |
+| [UIC Loop](https://uicloop.com) | A student app built only for UIC | Building |
+| [Auricle](https://github.com/ManeeshJupalle/Auricle) | Local-first meeting transcripts, dictation and a screen-aware copilot, written in Rust | Shipped |
+| [Sentinel MCP](https://github.com/ManeeshJupalle/sentinel-mcp) | Zero-config codebase health analyzer for AI agents | Shipped |
+| [Synapse](https://github.com/ManeeshJupalle/Synapse) | Privacy-first Chrome extension that turns your browsing into a searchable knowledge graph | Shipped |
+
+## Arsenal
+
+- **Languages:** Python · TypeScript · JavaScript · Rust · Java · C++
+- **AI:** PyTorch · TensorFlow · Claude API · Azure OpenAI · MCP
+- **Web & backend:** FastAPI · Node.js · React · Next.js
+- **Cloud & DevOps:** AWS · GCP · Azure · Docker · Kubernetes · GitHub Actions · Vercel · Git
+- **Data:** PostgreSQL · MongoDB · Redis · Neo4j
+
+## How the duel works
+
+Repo City has seven towers, one for each of the last seven days.
+
+- I ship something that day, I keep the tower. More contributions, taller tower.
+- I skip a day, King Bug moves in and paints it magenta.
+- Today's tower stays open until I commit.
+
+A GitHub Action redraws the card from my contribution calendar every six hours. Nothing is hand-edited. The code is in [`scripts/build_duel.py`](./scripts/build_duel.py), and you're welcome to fork it and start your own war.
+
+**Found a bug in one of my repos?** Open an issue. King Bug gets a new recruit and I get a reason to take another tower back.
 
 <div align="center">
-
-**Languages**<br>
-<img src="https://skillicons.dev/icons?i=python,typescript,javascript,rust,java,cpp&theme=dark" />
-
-**AI & Backend**<br>
-<img src="https://skillicons.dev/icons?i=pytorch,tensorflow,fastapi,nodejs,react,nextjs&theme=dark" />
-
-**Cloud & DevOps**<br>
-<img src="https://skillicons.dev/icons?i=docker,kubernetes,aws,gcp,azure,githubactions,vercel&theme=dark" />
-
-**Data & Tools**<br>
-<img src="https://skillicons.dev/icons?i=postgres,mongodb,redis,git,vscode&theme=dark" />
-
-<br>
-
-<img src="https://img.shields.io/badge/Claude_API-D97757?style=flat-square&logo=anthropic&logoColor=white"/>
-<img src="https://img.shields.io/badge/Azure_OpenAI-0078D4?style=flat-square&logo=microsoftazure&logoColor=white"/>
-<img src="https://img.shields.io/badge/MCP-1F2328?style=flat-square&logo=modelcontextprotocol&logoColor=white"/>
-<img src="https://img.shields.io/badge/Neo4j-4581C3?style=flat-square&logo=neo4j&logoColor=white"/>
-
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg">
+  <img src="./assets/footer-light.svg" width="100%" alt="Repo City skyline. Come back tomorrow, it changes every day.">
+</picture>
 </div>
-
-<!-- Animated gradient footer -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4A00E0,50:8E2DE2,100:0A66C2&height=110&section=footer" width="100%"/>

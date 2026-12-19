@@ -1,0 +1,43 @@
+name: Daily Duel
+
+# Redraws the profile card from the contribution calendar.
+on:
+  schedule:
+    - cron: "23 */6 * * *"        # every 6 hours (UTC)
+  workflow_dispatch:               # "Run workflow" button in the Actions tab
+  push:
+    branches: [main, master]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/duel.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-duel
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Draw the cards
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_LOGIN: ${{ github.repository_owner }}
+        run: python3 scripts/build_duel.py
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets README.md
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "duel: redraw the city"
+            git push
+          fi
