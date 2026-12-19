@@ -17,9 +17,9 @@ Software engineer working in AI/ML. I build local-first AI, MCP servers and agen
 
 <a href="https://buildwithmaneesh.com"><img alt="Portfolio" src="https://img.shields.io/badge/portfolio-buildwithmaneesh.com-0891b2?style=flat-square&labelColor=141a3c"></a>
 <a href="https://www.linkedin.com/in/maneeshjupalle"><img alt="LinkedIn" src="https://img.shields.io/badge/linkedin-maneeshjupalle-0891b2?style=flat-square&labelColor=141a3c"></a>
-<a href="mailto:Ljupa1@uic.edu"><img alt="Email" src="https://img.shields.io/badge/email-Ljupa1%40uic.edu-c026d3?style=flat-square&labelColor=141a3c"></a>
+<a href="mailto:maneeshreddy28@gmail.com"><img alt="Email" src="https://img.shields.io/badge/email-maneeshreddy28%40gmail.com-c026d3?style=flat-square&labelColor=141a3c"></a>
 
-- **Now:** Research Data Analyst at UIC Cancer Center, applying AI to clinical and research work
+- **Now:** Founder of [HirecraftApp](https://hirecraftapp.com), an AI-powered career platform
 - **Before:** Software Engineer at VMware by Broadcom (Workspace ONE)
 - **Education:** MS Computer Science, University of Illinois Chicago · GPA 3.80 · May 2026
 - **Wins:** 1st place, Microsoft Hack with Chicago · Perplexity Campus Partner
@@ -28,7 +28,7 @@ Software engineer working in AI/ML. I build local-first AI, MCP servers and agen
 
 | Project | What it is | Status |
 | :-- | :-- | :-- |
-| [Hirecraft](https://hirecraftapp.com) | AI-powered career platform | Building |
+| [HirecraftApp](https://hirecraftapp.com) | AI-powered career platform | Building |
 | [UIC Loop](https://uicloop.com) | A student app built only for UIC | Building |
 | [Auricle](https://github.com/ManeeshJupalle/Auricle) | Local-first meeting transcripts, dictation and a screen-aware copilot, written in Rust | Shipped |
 | [Sentinel MCP](https://github.com/ManeeshJupalle/sentinel-mcp) | Zero-config codebase health analyzer for AI agents | Shipped |
