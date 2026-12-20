@@ -49,6 +49,7 @@ Repo City has seven towers, one for each of the last seven days.
 - I ship something that day, I keep the tower. More contributions, taller tower.
 - I skip a day, King Bug moves in and paints it magenta.
 - Today's tower stays open until I commit.
+- The sky keeps score. Hold every tower and the city sets off fireworks. Lose too many and a storm rolls in.
 
 A GitHub Action redraws the card from my contribution calendar every six hours. Nothing is hand-edited. The code is in [`scripts/build_duel.py`](./scripts/build_duel.py), and you're welcome to fork it and start your own war.
 

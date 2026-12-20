@@ -6,6 +6,8 @@ Repo City has seven towers, one for each of the last seven days.
   * a day with contributions -> the builder holds that tower (taller = more)
   * a day with none          -> King Bug takes it
 Light mode is narrated by the builder, dark mode by King Bug.
+The sky follows the score: fireworks when every tower is held, a storm
+when King Bug is winning.
 
 Usage
   python3 scripts/build_duel.py                 # live data, needs GITHUB_TOKEN
@@ -40,35 +42,41 @@ ASSETS = os.path.join(ROOT, "assets")
 README = os.path.join(ROOT, "README.md")
 
 FONT = 'ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace'
-W, H = 840, 388
-GROUND = 268          # y of the street
+W, H = 840, 420
+SX, SY, SW, SH = 16, 52, 524, 272     # the scene box
+GROUND = 300                          # y of the street
+PANEL_X, PANEL_W = 556, 268
 TOWER_W, TOWER_GAP, TOWER_X0 = 32, 6, 148
-PX = 5                # size of one sprite pixel
+PX = 5                                # size of one sprite pixel
 
 THEMES = {
     "dark": dict(
-        bg="#0a0c1c", border="#2a2e63", sky_top="#0a0c1c", sky_bot="#1b1d57",
+        bg="#0a0c1c", border="#2a2e63", sky_top="#070818", sky_bot="#1d1f5e",
         text="#e8eaff", mute="#9097cc", panel="#0f1130", line="#262a5c",
-        ground="#141840", ground_hi="#2b3075",
+        ground="#141840", ground_hi="#2b3075", far="#11143d", mid="#171a4d", halo="#12143f",
         hero="#22d3ee", hero_hi="#cffafe", hero_lo="#0e7490",
         bug="#e879f9", bug_hi="#fae8ff", bug_lo="#a21caf",
         crown="#fbbf24", crown_lo="#d97706", jewel="#22d3ee",
         outline="#05061a", visor="#0c1030", metal="#cbd5e1", white="#ffffff",
-        tower_hero="#1c2260", tower_hero_cap="#2c3590",
-        tower_bug="#3a1552", tower_bug_cap="#5b1f80",
+        tower_hero="#242b7d", tower_hero_cap="#3b47c4",
+        tower_bug="#4a1a68", tower_bug_cap="#7a2aa6",
         warn="#fbbf24", bubble="#f8f9ff", bubble_text="#0a0c1c", star="#c7d2fe",
+        orb="#e8eaff", orb_lo="#b4bae6", storm="#2c3068", rain="#9097cc", puff="#e8eaff",
+        flame="#f97316", flame_hi="#fde047",
     ),
     "light": dict(
-        bg="#fbfcff", border="#cfd6ee", sky_top="#dff1ff", sky_bot="#f6f1ff",
+        bg="#fbfcff", border="#cfd6ee", sky_top="#cfeaff", sky_bot="#f6f1ff",
         text="#141a3c", mute="#56608f", panel="#ffffff", line="#d5dbf0",
-        ground="#dde4f7", ground_hi="#bcc6e6",
+        ground="#dde4f7", ground_hi="#bcc6e6", far="#dbe6fb", mid="#ccd9f7", halo="#f4f3ff",
         hero="#0891b2", hero_hi="#67e8f9", hero_lo="#155e75",
         bug="#c026d3", bug_hi="#f0abfc", bug_lo="#86198f",
         crown="#f59e0b", crown_lo="#b45309", jewel="#0891b2",
         outline="#141a3c", visor="#1b2553", metal="#94a3b8", white="#ffffff",
-        tower_hero="#c3cff2", tower_hero_cap="#9fb0e6",
-        tower_bug="#eccbf5", tower_bug_cap="#d59be6",
+        tower_hero="#a9b8ee", tower_hero_cap="#7f93e0",
+        tower_bug="#e3b5f0", tower_bug_cap="#cf86e3",
         warn="#b45309", bubble="#ffffff", bubble_text="#141a3c", star="#ffffff",
+        orb="#fbbf24", orb_lo="#f59e0b", storm="#8f9bc4", rain="#7c8bbd", puff="#8f9bc4",
+        flame="#ea580c", flame_hi="#facc15",
     ),
 }
 
@@ -96,8 +104,6 @@ HERO = [
     "....oso..oso.....",
     "...oooo..oooo....",
 ]
-HERO_EYES = "e"
-
 BUG_BODY = [
     ".....c...c...c.....",
     ".....cc.ccc.cc.....",
@@ -105,7 +111,7 @@ BUG_BODY = [
     ".....CcjcjcjcC.....",
     "....ooooooooooo....",
     "...oBBbbbbbbbbdo...",
-    "..oBooobbbbboooddo.",
+    "..oBooobbbbbooodo..",
     "..obwwobbbbbowwdo..",
     "..obwpwbbbbbwpwdo..",
     "..obbbbbbbbbbbbdo..",
@@ -115,12 +121,8 @@ BUG_BODY = [
     "....ooooooooooo....",
 ]
 BUG_LEGS_A = [
-    "...................",
-    "...................",
-    "...................",
-    "...................",
-    "...................",
-    "...................",
+    "...................", "...................", "...................",
+    "...................", "...................", "...................",
     "l.................l",
     ".l...............l.",
     "...................",
@@ -131,12 +133,8 @@ BUG_LEGS_A = [
     "...................",
 ]
 BUG_LEGS_B = [
-    "...................",
-    "...................",
-    "...................",
-    "...................",
-    "...................",
-    "...................",
+    "...................", "...................", "...................",
+    "...................", "...................", "...................",
     "...................",
     "ll...............ll",
     "...................",
@@ -154,6 +152,45 @@ MINI_BUG = [
     ".obbbbbo.",
     "o.o.o.o.o",
 ]
+MINI_HERO = [
+    "...a...",
+    ".hhhhh.",
+    ".heheh.",
+    ".hhhhh.",
+    "..sss..",
+    ".hhhhh.",
+    ".o...o.",
+]
+FLAME = [
+    "..f..",
+    ".ff..",
+    ".fff.",
+    "ffyff",
+    "fyyyf",
+    ".fyf.",
+]
+
+
+def hero_rows(mood):
+    rows = list(HERO)
+    if mood == "happy":                     # ^ ^
+        rows[5] = ".mohvevvvvvevhom."
+        rows[6] = ".mohevevvvevehom."
+    elif mood == "worried":                 # - -
+        rows[5] = ".mohvvvvvvvvvhom."
+    return rows
+
+
+def bug_rows(mood):
+    rows = list(BUG_BODY)
+    if mood == "grin":                      # he is winning
+        rows[9] = "..obbobbbbbbbobdo.."
+        rows[10] = "..obbbooooooobbdo.."
+        rows[11] = "..obbbbfbfbfbbbdo.."
+    elif mood == "sulk":                    # he is losing
+        rows[10] = "..obbbooooooobbdo.."
+        rows[11] = "..obbobbbbbbbobdo.."
+    return rows
 
 
 def sprite(rows, colors, px, x=0, y=0, only=None, skip=None):
@@ -177,8 +214,16 @@ def sprite(rows, colors, px, x=0, y=0, only=None, skip=None):
     return "".join(f'<path fill="{colors[ch]}" d="{"".join(d)}"/>' for ch, d in paths.items())
 
 
+def silhouette(rows, color, px, x, y):
+    return sprite(rows, {ch: color for row in rows for ch in row}, px, x, y)
+
+
 def esc(s):
     return html.escape(str(s), quote=True)
+
+
+def R(x, y, w, h, fill, extra=""):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}"{extra}/>'
 
 
 # --------------------------------------------------------------------------
@@ -237,12 +282,10 @@ def compute(cal):
     if len(days) < 2:
         raise RuntimeError("not enough contribution data to draw the card")
     counts = [n for _, n in days]
-    today_n = counts[-1]
     last7 = days[-7:]
-    today_open = today_n == 0                      # today can still be won
+    today_open = counts[-1] == 0                   # today can still be won
     decided = last7[:-1] if today_open else last7
     hero_days = sum(1 for _, n in decided if n > 0)
-    bug_days = len(decided) - hero_days
 
     i = len(counts) - 1
     if counts[i] == 0:
@@ -256,11 +299,14 @@ def compute(cal):
         run = run + 1 if n > 0 else 0
         best = max(best, run)
 
+    last30 = days[-30:]
+    decided30 = last30[:-1] if today_open else last30
     return dict(
-        today=dt.date.fromisoformat(days[-1][0]), last7=last7, today_open=today_open,
-        hero_days=hero_days, bug_days=bug_days, decided=len(decided),
+        today=dt.date.fromisoformat(days[-1][0]), last7=last7, last30=last30, today_open=today_open,
+        hero_days=hero_days, bug_days=len(decided) - hero_days, decided=len(decided),
         ratio=hero_days / len(decided) if decided else 0.5,
         week=sum(n for _, n in last7), streak=streak, best=best,
+        won30=sum(1 for _, n in decided30 if n > 0), lost30=sum(1 for _, n in decided30 if n == 0),
         total=int(cal.get("total") or sum(counts)), yesterday=counts[-2],
     )
 
@@ -269,6 +315,7 @@ def compute(cal):
 # Words. Light mode is the builder talking, dark mode is King Bug.
 # --------------------------------------------------------------------------
 def level(ratio):
+    """3 = the builder holds the city ... 0 = King Bug does."""
     return 3 if ratio >= 0.85 else 2 if ratio >= 0.5 else 1 if ratio >= 0.2 else 0
 
 
@@ -280,8 +327,6 @@ def copy(stats, mode):
     lv = level(stats["ratio"])
     pick = random.Random(stats["today"].toordinal())
     y, streak = stats["yesterday"], stats["streak"]
-    held = f"{stats['hero_days']} / {stats['decided']}"
-    lost = f"{stats['bug_days']} / {stats['decided']}"
     if mode == "light":
         report = pick.choice([
             f"Yesterday: {plural(y, 'contribution')} shipped. King Bug went back to the backlog.",
@@ -297,8 +342,8 @@ def copy(stats, mode):
             rows=[("THIS WEEK", plural(stats["week"], "contribution")),
                   ("STREAK", plural(streak, "day")),
                   ("BEST RUN", plural(stats["best"], "day")),
-                  ("LAST 365", f"{stats['total']:,}"),
-                  ("TOWERS HELD", held)],
+                  ("LAST 365", f"{stats['total']:,}")],
+            strip=f"{stats['won30']} won",
             bar="CITY POWER", bar_share=stats["ratio"], bar_side="hero",
             legend=["tower held: I shipped that day (taller = more)",
                     "tower lost: a zero-commit day", "today, still open"],
@@ -318,8 +363,8 @@ def copy(stats, mode):
         rows=[("HIS OUTPUT", plural(stats["week"], "contribution")),
               ("HIS STREAK", plural(streak, "day")),
               ("HIS BEST", plural(stats["best"], "day")),
-              ("LAST 365", f"{stats['total']:,}"),
-              ("MY TOWERS", lost)],
+              ("LAST 365", f"{stats['total']:,}")],
+        strip=f"{stats['lost30']} mine",
         bar="MY POWER", bar_share=1 - stats["ratio"], bar_side="bug",
         legend=["his tower: he shipped that day (taller = more)",
                 "my tower: he skipped a day", "today, still open"],
@@ -339,7 +384,7 @@ def bug_lines(stats):
 
 
 # --------------------------------------------------------------------------
-# Drawing
+# Motion
 # --------------------------------------------------------------------------
 CSS = Template("""
 text{font-family:$font;fill:$text}
@@ -348,37 +393,191 @@ text{font-family:$font;fill:$text}
 .bob2{animation:bob 1.6s steps(1) infinite .4s}
 .blink{animation:blink 4.2s steps(1) infinite}
 .ant{animation:onoff 1s steps(1) infinite}
-.la{animation:onoff .5s steps(1) infinite}
+.la{animation:onoff2 .5s steps(1) infinite}
 .lb{opacity:0;animation:offon .5s steps(1) infinite}
 .tw{animation:tw 3s ease-in-out infinite}
 .fl{animation:flag .9s steps(1) infinite}
+.fk{animation:flag .3s steps(1) infinite}
 .wn{animation:onoff 2.6s steps(1) infinite}
 .pend{animation:onoff 1.4s steps(1) infinite}
 .live{animation:onoff 1.6s steps(1) infinite}
-.cl{animation:drift 60s linear infinite}
-.l1{animation:l1 9s infinite}.l2{opacity:0;animation:l2 9s infinite}.l3{opacity:0;animation:l3 9s infinite}
+.pulse{animation:pulse 4s ease-in-out infinite}
+.cl{animation:drift 70s linear infinite}
+.cl3{animation:sway 7s ease-in-out infinite alternate}
+.bird{animation:fly 38s linear infinite}
+.ray{animation:spin 30s linear infinite}
+.sst{opacity:0;animation:sst 9s linear infinite 2s}
+.scan{animation:scan 7s linear infinite}
+.gl{opacity:0;animation:gl 5s steps(1) infinite}
+.orb{animation:orb 9s linear infinite}
+.l1{animation:l1 9s steps(1) infinite}.l2{opacity:0;animation:l2 9s steps(1) infinite}.l3{opacity:0;animation:l3 9s steps(1) infinite}
+.grow{animation:grow .6s steps(8) backwards}
+.pop{animation:pop .3s steps(3) backwards}
+.row{animation:rowin .45s ease-out backwards}
 .seg{animation:seg .5s steps(1) backwards}
+.ty{animation:ty .01s steps(1) backwards}
+.cur{animation:ty .01s steps(1) backwards,onoff 1s steps(1) infinite}
+.sheen{animation:sheen 5s linear infinite 1.5s}
+.shine{animation:shine 3.6s linear infinite 1.8s}
+.ping{animation:ping 1.8s ease-out infinite}
 .shot{opacity:0}
 .sh{animation:shoth 4s linear infinite}
-.sb{animation:shotb 4s linear infinite $bugdelay}
-.hith{animation:hit 4s linear infinite $bugdelay}
-.hitb{animation:hit 4s linear infinite}
+.sb{animation:shotb 4s linear infinite}
+.hit{animation:hit 4s linear infinite}
+.fx{opacity:0;animation:fx 4s linear infinite}
+.wf{opacity:0;animation:wf 4s steps(1) infinite}
+.fwr{opacity:0;animation:fwr 4.5s linear infinite}
+.fwp{opacity:0;animation:fwp 4.5s linear infinite}
+.fwq{opacity:0;animation:fwq 4.5s linear infinite}
+.bolt{opacity:0;animation:bolt 5s steps(1) infinite}
+.flash{opacity:0;animation:flash 5s steps(1) infinite}
+.rn{animation:rn .8s linear infinite}
+.puff{opacity:0;animation:puff 2s linear infinite}
+.ha{opacity:0;animation:ha 1.8s steps(1) infinite}
+.sweat{opacity:0;animation:sweat 1.8s linear infinite}
 @keyframes bob{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-3px)}}
 @keyframes blink{0%,93%{opacity:1}94%,100%{opacity:0}}
 @keyframes onoff{0%,49%{opacity:1}50%,100%{opacity:.15}}
+@keyframes onoff2{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes offon{0%,49%{opacity:0}50%,100%{opacity:1}}
 @keyframes tw{0%,100%{opacity:.9}50%{opacity:.2}}
 @keyframes flag{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(2px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 @keyframes drift{from{transform:translateX(-90px)}to{transform:translateX(560px)}}
-@keyframes l1{0%,30%{opacity:1}33.3%,96.6%{opacity:0}100%{opacity:1}}
-@keyframes l2{0%,30%{opacity:0}33.3%,63.3%{opacity:1}66.6%,100%{opacity:0}}
-@keyframes l3{0%,63.3%{opacity:0}66.6%,96.6%{opacity:1}100%{opacity:0}}
+@keyframes sway{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+@keyframes fly{from{transform:translateX(-40px)}to{transform:translateX(580px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sst{0%,86%{opacity:0;transform:translate(0,0)}87%{opacity:1}96%{opacity:1;transform:translate(-120px,56px)}97%,100%{opacity:0;transform:translate(-120px,56px)}}
+@keyframes scan{from{transform:translateY(-50px)}to{transform:translateY(290px)}}
+@keyframes gl{0%,91%{opacity:0}92%{opacity:.85;transform:translate(2px,0)}94%{opacity:0}96%{opacity:.85;transform:translate(-2px,1px)}98%,100%{opacity:0}}
+@keyframes orb{to{stroke-dashoffset:-$perim}}
+@keyframes l1{0%{opacity:1}33.3%,100%{opacity:0}}
+@keyframes l2{0%{opacity:0}33.3%{opacity:1}66.6%,100%{opacity:0}}
+@keyframes l3{0%{opacity:0}66.6%,100%{opacity:1}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rowin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
 @keyframes seg{from{opacity:.12}to{opacity:1}}
-@keyframes shoth{0%{transform:translate(0,0);opacity:0}2%{opacity:1}9%{transform:translate(82px,-60px)}18%{transform:translate(166px,-82px)}27%{transform:translate(250px,-60px)}34%{transform:translate(326px,-14px);opacity:1}36%,100%{transform:translate(334px,-10px);opacity:0}}
-@keyframes shotb{0%{transform:translate(0,0);opacity:0}2%{opacity:1}9%{transform:translate(-82px,-56px)}18%{transform:translate(-166px,-78px)}27%{transform:translate(-250px,-56px)}34%{transform:translate(-326px,-6px);opacity:1}36%,100%{transform:translate(-334px,-2px);opacity:0}}
+@keyframes ty{from{opacity:0}to{opacity:1}}
+@keyframes sheen{0%{transform:translateX(0)}35%,100%{transform:translateX(360px)}}
+@keyframes shine{0%{transform:translateX(0)}40%,100%{transform:translateX(300px)}}
+@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}
+@keyframes shoth{0%{transform:translate(0,0);opacity:0}2%{opacity:1}9%{transform:translate(82px,-44px)}18%{transform:translate(165px,-62px)}27%{transform:translate(248px,-52px)}34%{transform:translate(322px,-20px);opacity:1}36%,100%{transform:translate(330px,-16px);opacity:0}}
+@keyframes shotb{0%{transform:translate(0,0);opacity:0}2%{opacity:1}9%{transform:translate(-80px,-42px)}18%{transform:translate(-162px,-58px)}27%{transform:translate(-244px,-40px)}34%{transform:translate(-314px,2px);opacity:1}36%,100%{transform:translate(-320px,8px);opacity:0}}
 @keyframes hit{0%,34%{transform:translateX(0)}36%{transform:translateX(4px)}38%{transform:translateX(-3px)}40%{transform:translateX(2px)}42%,100%{transform:translateX(0)}}
+@keyframes fx{0%,33%{opacity:0;transform:translateX(0)}34%{opacity:1}42%{opacity:1;transform:translateX(15px)}46%,100%{opacity:0;transform:translateX(18px)}}
+@keyframes wf{0%,34%{opacity:0}35%{opacity:.85}37%,100%{opacity:0}}
+@keyframes fwr{0%{opacity:1;transform:translateY(70px)}11%{opacity:1;transform:translateY(0)}12%,100%{opacity:0;transform:translateY(0)}}
+@keyframes fwp{0%,11%{opacity:0;transform:translateX(0)}12%{opacity:1}34%{opacity:1;transform:translateX(22px)}48%,100%{opacity:0;transform:translateX(27px)}}
+@keyframes fwq{0%,11%{opacity:0;transform:translateX(0)}12%{opacity:1}30%{opacity:1;transform:translateX(11px)}42%,100%{opacity:0;transform:translateX(14px)}}
+@keyframes bolt{0%,60%{opacity:0}61%{opacity:1}63%{opacity:0}65%{opacity:1}68%,100%{opacity:0}}
+@keyframes flash{0%,60%{opacity:0}61%{opacity:.2}63%{opacity:0}65%{opacity:.12}68%,100%{opacity:0}}
+@keyframes rn{from{transform:translate(0,-20px)}to{transform:translate(-36px,260px)}}
+@keyframes puff{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-16px)}}
+@keyframes ha{0%,10%{opacity:0}11%,55%{opacity:1}56%,100%{opacity:0}}
+@keyframes sweat{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 """)
+
+
+def delay(seconds):
+    return f' style="animation-delay:{seconds:.2f}s"'
+
+
+# --------------------------------------------------------------------------
+# Scene pieces
+# --------------------------------------------------------------------------
+def disc(cx, cy, r, fill, step=2):
+    """A circle made of pixel rows."""
+    d = []
+    for dy in range(-r, r, step):
+        half = int(math.sqrt(max(0, r * r - (dy + step / 2) ** 2)) // step * step)
+        if half:
+            d.append(f"M{cx - half} {cy + dy}h{2 * half}v{step}h-{2 * half}z")
+    return f'<path fill="{fill}" d="{"".join(d)}"/>'
+
+
+def skyline(seed, hmin, hmax, fill, glow=None):
+    """A row of distant buildings, for depth behind the seven towers."""
+    rnd = random.Random(seed)
+    x, shapes, windows = SX - 6, [], []
+    while x < SX + SW:
+        w = rnd.choice([14, 18, 22, 26, 30])
+        h = rnd.randint(hmin, hmax)
+        shapes.append(f"M{x} {GROUND}v-{h}h{w}v{h}z")
+        if rnd.random() < 0.25:
+            a = rnd.choice([6, 9, 12])
+            shapes.append(f"M{x + w // 2 - 1} {GROUND - h}v-{a}h2v{a}z")
+        if glow:
+            for _ in range(rnd.randint(0, 3)):
+                windows.append(f"M{x + rnd.randrange(3, w - 4)} {GROUND - rnd.randrange(8, h - 4)}h2v2h-2z")
+        x += w + rnd.choice([0, 0, 3])
+    out = f'<path fill="{fill}" d="{"".join(shapes)}"/>'
+    if windows:
+        out += f'<path fill="{glow}" opacity=".5" d="{"".join(windows)}"/>'
+    return out
+
+
+def sky(t, mode):
+    o = [R(SX, SY, SW, SH, "url(#sky)")]
+    rnd = random.Random(11)
+    if mode == "dark":
+        for _ in range(34):
+            s = rnd.choice([2, 2, 3])
+            x, y = rnd.randint(SX + 6, SX + SW - 60), rnd.randint(SY + 6, 214)
+            o.append(f'<rect class="tw"{delay(rnd.random() * 3)} x="{x}" y="{y}" width="{s}" height="{s}" fill="{t["star"]}"/>')
+        o.append(f'<g opacity=".13"><circle class="pulse" cx="498" cy="90" r="27" fill="{t["orb"]}"/></g>')
+        o.append(disc(498, 90, 14, t["orb"]))
+        o.append(f'<path fill="{t["orb_lo"]}" d="M490 82h6v4h-6zM500 92h4v4h-4zM492 96h4v2h-4z"/>')
+        o.append(f'<g class="sst"><rect x="430" y="64" width="3" height="3" fill="{t["white"]}"/>'
+                 f'<rect x="434" y="62" width="4" height="2" fill="{t["white"]}" opacity=".6"/>'
+                 f'<rect x="439" y="60" width="5" height="2" fill="{t["white"]}" opacity=".3"/></g>')
+    else:
+        o.append(f'<g opacity=".25"><circle class="pulse" cx="60" cy="92" r="30" fill="{t["orb"]}"/></g>')
+        rays = "".join(f'<rect x="58.5" y="64" width="3" height="7" fill="{t["orb_lo"]}" transform="rotate({a} 60 92)"/>'
+                       for a in range(0, 360, 45))
+        o.append(f'<g class="ray" style="transform-origin:60px 92px" shape-rendering="auto">{rays}</g>')
+        o.append(disc(60, 92, 13, t["orb"]))
+        for cx, cy, d in ((60, 124, 0), (300, 70, -26), (430, 104, -47)):
+            o.append(f'<g class="cl"{delay(d)} fill="{t["star"]}">'
+                     f'<rect x="{cx - 60}" y="{cy}" width="54" height="8"/>'
+                     f'<rect x="{cx - 50}" y="{cy - 8}" width="30" height="8"/>'
+                     f'<rect x="{cx - 66}" y="{cy + 8}" width="66" height="6"/></g>')
+        for by, d in ((78, -6), (112, -21)):
+            o.append(f'<g class="bird"{delay(d)} fill="none" stroke="{t["mute"]}" stroke-width="2" shape-rendering="auto">'
+                     f'<path class="la" d="M0 {by}l4 3l4-3"/><path class="lb" d="M0 {by + 3}l4-3l4 3"/></g>')
+    return "".join(o)
+
+
+def firework(cx, cy, col, col2, wait):
+    st = delay(wait)
+    o = [f'<rect class="fwr"{st} x="{cx - 1}" y="{cy}" width="3" height="8" fill="{col2}"/>']
+    for k in range(10):
+        o.append(f'<g transform="rotate({k * 36} {cx} {cy})"><rect class="fwp"{st} x="{cx}" y="{cy - 2}" '
+                 f'width="4" height="4" fill="{col}"/></g>')
+    for k in range(6):
+        o.append(f'<g transform="rotate({k * 60 + 30} {cx} {cy})"><rect class="fwq"{st} x="{cx}" y="{cy - 1}" '
+                 f'width="3" height="3" fill="{col2}"/></g>')
+    return "".join(o)
+
+
+def storm(t, raining):
+    rnd = random.Random(5)
+    o = []
+    for i in range(9):
+        x, y = SX - 24 + i * 62 + rnd.randint(-8, 8), SY + rnd.randint(-2, 8)
+        o.append(f'<g class="cl3"{delay(-i * 1.3)} fill="{t["storm"]}"><rect x="{x}" y="{y}" width="74" height="16"/>'
+                 f'<rect x="{x + 12}" y="{y + 16}" width="44" height="8"/></g>')
+    for (x, y), wait in (((250, 82), 0), ((420, 78), 2.3)):
+        o.append(f'<path class="bolt"{delay(wait)} fill="{t["warn"]}" '
+                 f'd="M{x} {y}h10l-7 18h10l-21 32l6-22h-9z"/>')
+        o.append(f'<rect class="flash"{delay(wait)} x="{SX}" y="{SY}" width="{SW}" height="{SH}" fill="#fff"/>')
+    if raining:
+        for _ in range(40):
+            x = rnd.randint(SX, SX + SW + 30)
+            o.append(f'<rect class="rn" style="animation-delay:-{rnd.random():.2f}s;animation-duration:{.6 + rnd.random() * .4:.2f}s" '
+                     f'x="{x}" y="{SY}" width="2" height="9" fill="{t["rain"]}" opacity=".55"/>')
+    return "".join(o)
 
 
 def bubble(x, y, w, h, tail_x, lines, t):
@@ -394,64 +593,94 @@ def bubble(x, y, w, h, tail_x, lines, t):
     return "".join(out)
 
 
-def tower(index, day, n, x, t, state, height):
+def tower(index, day, n, x, t, state, height, is_best):
     """One day of the week as a building. state: hero | bug | open."""
     top = GROUND - height
     mid = x + TOWER_W / 2
     rnd = random.Random(f"{day}-{index}")
-    out = []
+    wait = 0.25 + index * 0.12
+    halo = f'paint-order:stroke;stroke:{t["halo"]};stroke-width:3px'
     if state == "open":
-        out.append(f'<rect class="pend" x="{x + 1}" y="{top + 1}" width="{TOWER_W - 2}" '
-                   f'height="{height - 1}" fill="none" stroke="{t["warn"]}" stroke-width="2" '
-                   f'stroke-dasharray="4 4"/>')
-        out.append(f'<text class="b pend" x="{mid}" y="{top - 8}" font-size="12" '
-                   f'text-anchor="middle" style="fill:{t["warn"]}">?</text>')
-        return "".join(out)
+        return (f'<g class="pop"{delay(wait + .4)}>'
+                f'<rect class="pend" x="{x + 1}" y="{top + 1}" width="{TOWER_W - 2}" height="{height - 1}" '
+                f'fill="none" stroke="{t["warn"]}" stroke-width="2" stroke-dasharray="4 4"/>'
+                f'<text class="b pend" x="{mid}" y="{top - 8}" font-size="12" text-anchor="middle" '
+                f'style="fill:{t["warn"]};{halo}">?</text></g>')
 
     side = "hero" if state == "hero" else "bug"
     body, cap, glow = t[f"tower_{side}"], t[f"tower_{side}_cap"], t[side]
+    b = []
     if state == "hero":
-        out.append(f'<rect x="{x}" y="{top}" width="{TOWER_W}" height="{height}" fill="{body}"/>')
-        out.append(f'<rect x="{x - 2}" y="{top}" width="{TOWER_W + 4}" height="4" fill="{cap}"/>')
+        b.append(R(x, top, TOWER_W, height, body))
+        b.append(R(x - 2, top, TOWER_W + 4, 4, cap))
     else:  # a chewed-up ruin: three uneven columns
         for dx, w, cut in ((0, 12, 0), (12, 10, 8), (22, 10, 3)):
-            out.append(f'<rect x="{x + dx}" y="{top + cut}" width="{w}" height="{height - cut}" fill="{body}"/>')
-            out.append(f'<rect x="{x + dx}" y="{top + cut}" width="{w}" height="3" fill="{cap}"/>')
-    # windows: 3 columns, lit ones glow in the owner's colour
-    rows = max(0, (height - 18) // 10)
-    for r in range(rows):
+            b.append(R(x + dx, top + cut, w, height - cut, body))
+            b.append(R(x + dx, top + cut, w, 3, cap))
+    for r in range(max(0, (height - 18) // 10)):          # windows, 3 columns
         for c in range(3):
             lit = rnd.random() < (0.72 if state == "hero" else 0.4)
-            cls = ' class="wn"' if lit and rnd.random() < 0.18 else ""
-            style = "" if not cls else f' style="animation-delay:{rnd.random() * 2:.1f}s"'
+            twinkle = lit and rnd.random() < 0.18
+            cls = ' class="wn"' + delay(rnd.random() * 2) if twinkle else ""
             dim = "" if lit else ' opacity=".6"'
-            out.append(f'<rect{cls}{style} x="{x + 5 + c * 9}" y="{top + 12 + r * 10}" width="4" height="4" '
-                       f'fill="{glow if lit else cap}"{dim}/>')
-    # flag
-    fx, fy = x + 4, top - (12 if state == "hero" else 4)
-    out.append(f'<rect x="{fx}" y="{fy}" width="2" height="12" fill="{t["mute"]}"/>')
-    out.append(f'<rect class="fl" style="animation-delay:{index * .13:.2f}s" x="{fx + 2}" y="{fy}" '
-               f'width="9" height="6" fill="{glow}"/>')
-    out.append(f'<text class="b" x="{mid + 3}" y="{fy - 6}" font-size="11" text-anchor="middle" '
-               f'style="fill:{glow}">{n}</text>')
-    return "".join(out)
+            b.append(f'<rect{cls} x="{x + 5 + c * 9}" y="{top + 12 + r * 10}" width="4" height="4" '
+                     f'fill="{glow if lit else cap}"{dim}/>')
+    out = [f'<g class="grow" style="transform-origin:{x}px {GROUND}px;animation-delay:{wait:.2f}s">{"".join(b)}</g>']
+
+    d = [f'<g class="pop"{delay(wait + .55)}>']
+    if state == "hero":
+        fx, fy = x + 4, top - 12
+        d.append(R(fx, fy, 2, 12, t["mute"]))
+        d.append(f'<rect class="fl"{delay(index * .13)} x="{fx + 2}" y="{fy}" width="9" height="6" fill="{glow}"/>')
+        if is_best:                                        # the week's best day gets a beacon
+            d.append(R(x + 24, top - 9, 2, 9, t["mute"]))
+            d.append(f'<rect class="ant" x="{x + 23}" y="{top - 12}" width="4" height="4" fill="{t["warn"]}"/>')
+        label_y = fy - 6
+    else:                                                  # one of King Bug's minions moves in
+        pal = dict(o=t["bug_lo"], b=t["bug"], p=t["outline"])
+        d.append(f'<g class="bob"{delay(index * .2)}>{sprite(MINI_BUG, pal, 2, x + 1, top - 12)}</g>')
+        label_y = top - 18
+    d.append(f'<text class="b" x="{mid + (3 if state == "hero" else 0)}" y="{label_y}" font-size="11" '
+             f'text-anchor="middle" style="fill:{glow};{halo}">{n}</text></g>')
+    return "".join(out + d)
 
 
+def burst(cx, cy, col, wait):
+    """Little sparks where a shot lands."""
+    return "".join(f'<g transform="rotate({k * 60 + 15} {cx} {cy})"><rect class="fx"{delay(wait)} x="{cx + 4}" '
+                   f'y="{cy - 2}" width="4" height="4" fill="{col}"/></g>' for k in range(6))
+
+
+def typed(text, x, y, size, start, cls=""):
+    """Text that types itself out once, then leaves a blinking cursor."""
+    spans = "".join(f'<tspan class="ty"{delay(start + i * 0.028)}>{esc(ch)}</tspan>' for i, ch in enumerate(text))
+    end = start + len(text) * 0.028
+    return (f'<text {cls}x="{x}" y="{y}" font-size="{size}" xml:space="preserve" style="white-space:pre">{spans}'
+            f'<tspan class="cur" style="animation-delay:{end:.2f}s,{end:.2f}s">_</tspan></text>')
+
+
+# --------------------------------------------------------------------------
+# The card
+# --------------------------------------------------------------------------
 def card(stats, mode):
     t = THEMES[mode]
     words = copy(stats, mode)
     lv = level(stats["ratio"])
     hero_shoots = stats["ratio"] >= 0.45
     bug_shoots = stats["ratio"] <= 0.55
-    css = CSS.substitute(font=FONT, text=t["text"], mute=t["mute"],
-                         bugdelay="2s" if hero_shoots and bug_shoots else "0s")
+    bug_wait = 2.0 if hero_shoots and bug_shoots else 0.0
+    lead = t["hero"] if lv >= 2 else t["bug"]
+    status_col = [t["bug"], t["bug"], t["warn"], t["hero"]][lv]
+    perim = 2 * (W - 1 + H - 1) - 8 * 12 + 2 * math.pi * 12
+    css = CSS.substitute(font=FONT, text=t["text"], mute=t["mute"], perim=f"{perim:.1f}")
     hero_pal = dict(o=t["outline"], h=t["hero"], H=t["hero_hi"], s=t["hero_lo"], v=t["visor"],
                     e=t["hero_hi"], a=t["warn"], m=t["metal"])
     bug_pal = dict(o=t["outline"], b=t["bug"], B=t["bug_hi"], d=t["bug_lo"], w=t["white"],
                    p=t["outline"], f=t["white"], c=t["crown"], C=t["crown_lo"], j=t["jewel"],
                    l=t["bug_lo"] if mode == "dark" else t["outline"])
     date_txt = stats["today"].strftime("%b %d, %Y").replace(" 0", " ")
-    status_col = [t["bug"], t["bug"], t["warn"], t["hero"]][lv]
+    hero_mood = "happy" if lv == 3 else "worried" if lv <= 1 else "normal"
+    bug_mood = "sulk" if lv == 3 else "grin" if lv <= 1 else "menace"
 
     o = []
     o.append(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
@@ -462,14 +691,27 @@ def card(stats, mode):
              f'{stats["total"]:,} contributions in the last year. Updated {date_txt}.</desc>')
     o.append(f"<style>{css}</style>")
     o.append(f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">'
-             f'<stop offset="0" stop-color="{t["sky_top"]}"/><stop offset="1" stop-color="{t["sky_bot"]}"/>'
-             f'</linearGradient><clipPath id="sc"><rect x="16" y="52" width="524" height="240" rx="8"/></clipPath>'
+             f'<stop offset="0" stop-color="{t["sky_top"]}"/><stop offset="1" stop-color="{t["sky_bot"]}"/></linearGradient>'
+             f'<linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{lead}" stop-opacity="0"/>'
+             f'<stop offset="1" stop-color="{lead}" stop-opacity="{".34" if mode == "dark" else ".22"}"/></linearGradient>'
+             f'<linearGradient id="sb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+             f'<stop offset=".5" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+             f'<clipPath id="sc"><rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" rx="8"/></clipPath>'
              f'<pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">'
              f'<rect width="4" height="1" fill="{t["text"]}" opacity=".035"/></pattern></defs>')
     o.append(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>')
 
+    # two comets chase each other round the border; the longer one is whoever is ahead
+    for col, share, wait in ((t["hero"], stats["ratio"], 0), (t["bug"], 1 - stats["ratio"], -4.5)):
+        length = 50 + 170 * share
+        o.append(f'<rect class="orb"{delay(wait)} x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="none" '
+                 f'stroke="{col}" stroke-width="2" stroke-linecap="round" '
+                 f'stroke-dasharray="{length:.0f} {perim - length:.1f}"/>')
+
     # header
     o.append(f'<rect class="live" x="18" y="22" width="8" height="8" fill="{t["hero"] if mode == "light" else t["bug"]}"/>')
+    if mode == "dark":
+        o.append(f'<text class="b sp gl" x="34" y="31" font-size="13" style="fill:{t["bug"]}">{esc(words["title"])}</text>')
     o.append(f'<text class="b sp" x="34" y="31" font-size="13">{esc(words["title"])}'
              f'<tspan class="m" font-weight="400" dx="10">// THE DAILY DUEL</tspan></text>')
     o.append(f'<text class="m" x="{W - 18}" y="31" font-size="11" text-anchor="end">'
@@ -477,123 +719,186 @@ def card(stats, mode):
 
     # ---- scene ---------------------------------------------------------
     o.append('<g clip-path="url(#sc)" shape-rendering="crispEdges">')
-    o.append('<rect x="16" y="52" width="524" height="240" fill="url(#sky)"/>')
-    rnd = random.Random(11)
-    if mode == "dark":
-        for _ in range(26):
-            s = rnd.choice([2, 2, 3])
-            o.append(f'<rect class="tw" style="animation-delay:{rnd.random() * 3:.1f}s" x="{rnd.randint(22, 530)}" '
-                     f'y="{rnd.randint(58, 200)}" width="{s}" height="{s}" fill="{t["star"]}"/>')
-    else:
-        for cx, cy, d in ((60, 150, 0), (300, 66, -24), (430, 140, -41)):
-            o.append(f'<g class="cl" style="animation-delay:{d}s" fill="{t["star"]}">'
-                     f'<rect x="{cx - 60}" y="{cy}" width="54" height="8"/>'
-                     f'<rect x="{cx - 50}" y="{cy - 8}" width="30" height="8"/>'
-                     f'<rect x="{cx - 66}" y="{cy + 8}" width="66" height="6"/></g>')
+    o.append(sky(t, mode))
+    o.append(skyline(21, 60, 118, t["far"], t["star"] if mode == "dark" else None))
+    o.append(skyline(22, 28, 62, t["mid"], t["star"] if mode == "dark" else None))
+    o.append(f'<g class="pulse">{R(SX, GROUND - 120, SW, 120, "url(#hz)")}</g>')
+
+    # the sky follows the score
+    if lv == 3:
+        o.append(firework(150, 96, t["hero"], t["hero_hi"], 0))
+        o.append(firework(286, 78, t["warn"], t["white"] if mode == "dark" else t["crown"], 1.4))
+        o.append(firework(404, 104, t["hero_hi"] if mode == "dark" else t["hero_lo"], t["hero"], 2.7))
+    elif lv <= 1:
+        o.append(storm(t, raining=lv == 0))
+
     # street
-    o.append(f'<rect x="16" y="{GROUND}" width="524" height="24" fill="{t["ground"]}"/>')
-    o.append(f'<rect x="16" y="{GROUND}" width="524" height="2" fill="{t["ground_hi"]}"/>')
+    o.append(R(SX, GROUND, SW, 24, t["ground"]))
+    o.append(R(SX, GROUND, SW, 2, t["ground_hi"]))
 
     # towers: one per day
     last7 = stats["last7"]
     top_n = max([n for _, n in last7] + [1])
+    best_i = max(range(len(last7)), key=lambda i: last7[i][1])
+    held = []
     for i, (day, n) in enumerate(last7):
         x = TOWER_X0 + i * (TOWER_W + TOWER_GAP)
         is_today = i == len(last7) - 1
         if is_today and stats["today_open"]:
             state, hgt = "open", 40
         elif n > 0:
-            state, hgt = "hero", round(40 + 52 * math.log1p(n) / math.log1p(top_n))
+            state, hgt = "hero", round(40 + 44 * math.log1p(n) / math.log1p(top_n))
+            held.append(R(x - 2, GROUND - hgt, TOWER_W + 4, hgt, "#fff"))
         else:
             state, hgt = "bug", 30
-        o.append(tower(i, day, n, x, t, state, hgt))
-        wd = "MTWTFSS"[dt.date.fromisoformat(day).weekday()]
+        o.append(tower(i, day, n, x, t, state, hgt, is_best=i == best_i and n > 0))
+        wd = "TODAY" if is_today else "MTWTFSS"[dt.date.fromisoformat(day).weekday()]
         o.append(f'<text class="{"b" if is_today else "m"}" x="{x + TOWER_W / 2}" y="{GROUND + 16}" '
                  f'font-size="10" text-anchor="middle">{wd}</text>')
-        if is_today:
-            o.append(f'<rect x="{x + 8}" y="{GROUND + 19}" width="{TOWER_W - 16}" height="2" fill="{t["text"]}"/>')
+    if held:                                               # a glint of light crosses the towers he holds
+        o.append(f'<clipPath id="tw">{"".join(held)}</clipPath><g clip-path="url(#tw)"><g transform="skewX(-20)">'
+                 f'<rect class="sheen" x="190" y="{GROUND - 100}" width="14" height="104" fill="#fff" '
+                 f'opacity="{".16" if mode == "dark" else ".4"}"/></g></g>')
 
     # the builder
     hx, hy = 34, GROUND - len(HERO) * PX
-    o.append(f'<g class="{"hith" if bug_shoots else ""}"><g class="bob">')
-    o.append(sprite(HERO, dict(hero_pal, e=t["visor"], a=t["outline"]), PX, hx, hy))
-    o.append(f'<g class="blink">{sprite(HERO, hero_pal, PX, hx, hy, only=HERO_EYES)}</g>')
-    o.append(f'<g class="ant">{sprite(HERO, hero_pal, PX, hx, hy, only="a")}</g>')
+    rows = hero_rows(hero_mood)
+    o.append(f'<ellipse cx="{hx + 40}" cy="{GROUND + 1}" rx="30" ry="3" fill="{t["outline"]}" opacity=".3" shape-rendering="auto"/>')
+    o.append(f'<g class="{"hit" if bug_shoots else ""}"{delay(bug_wait)}><g class="bob">')
+    o.append(sprite(rows, dict(hero_pal, e=t["visor"], a=t["outline"]), PX, hx, hy))
+    o.append(f'<g class="blink">{sprite(rows, hero_pal, PX, hx, hy, only="e")}</g>')
+    o.append(f'<g class="ant">{sprite(rows, hero_pal, PX, hx, hy, only="a")}</g>')
+    if bug_shoots:
+        o.append(f'<g class="wf"{delay(bug_wait)}>{silhouette(rows, t["white"], PX, hx, hy)}</g>')
     o.append('</g></g>')
+    if hero_mood == "happy":                               # a sparkle on the wrench
+        sx, sy = hx + 86, hy + 44
+        o.append(f'<path class="ant"{delay(.3)} fill="{t["warn"]}" d="M{sx} {sy - 5}h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/>')
+    elif hero_mood == "worried":                           # a drop of sweat
+        o.append(f'<rect class="sweat" x="{hx + 78}" y="{hy + 16}" width="3" height="5" fill="{t["hero_hi"]}"/>')
     o.append(f'<text class="m b" x="{hx + 40}" y="{GROUND + 16}" font-size="10" text-anchor="middle">{esc(HERO_NAME)}</text>')
 
     # King Bug on his throne tower
-    bx, by = 436, 232 - len(BUG_BODY) * PX
-    o.append(f'<rect x="442" y="232" width="82" height="{GROUND - 232}" fill="{t["tower_bug"]}"/>')
-    o.append(f'<rect x="438" y="232" width="90" height="5" fill="{t["tower_bug_cap"]}"/>')
+    ty = GROUND - 36
+    bx, by = 436, ty - len(BUG_BODY) * PX
+    brows = bug_rows(bug_mood)
+    o.append(R(442, ty, 82, 36, t["tower_bug"]))
+    o.append(R(438, ty, 90, 5, t["tower_bug_cap"]))
     for c in range(6):
-        o.append(f'<rect x="{450 + c * 12}" y="246" width="5" height="8" fill="{t["bug"]}" opacity="{.9 if c % 2 else .45}"/>')
-    o.append(f'<g class="{"hitb" if hero_shoots else ""}"><g class="bob2">')
+        o.append(f'<rect class="wn"{delay(c * .4)} x="{450 + c * 12}" y="{ty + 14}" width="5" height="8" fill="{t["bug"]}" '
+                 f'opacity="{.9 if c % 2 else .5}"/>')
+    o.append(f'<g class="{"hit" if hero_shoots else ""}"><g class="bob2">')
     o.append(f'<g class="la">{sprite(BUG_LEGS_A, bug_pal, PX, bx, by)}</g>')
     o.append(f'<g class="lb">{sprite(BUG_LEGS_B, bug_pal, PX, bx, by)}</g>')
-    o.append(sprite(BUG_BODY, bug_pal, PX, bx, by))
+    o.append(sprite(brows, bug_pal, PX, bx, by))
+    o.append(f'<rect class="tw" x="{bx + 30}" y="{by + 10}" width="5" height="5" fill="{t["white"]}" opacity=".8"/>')  # crown glint
+    if hero_shoots:
+        o.append(f'<g class="wf">{silhouette(brows, t["white"], PX, bx, by)}</g>')
     o.append('</g></g>')
+    if bug_mood == "sulk":                                 # steam
+        for px_, wait in ((bx + 12, 0), (bx + 74, 1)):
+            o.append(f'<g class="puff"{delay(wait)} fill="{t["puff"]}"><rect x="{px_}" y="{by + 6}" width="8" height="4"/>'
+                     f'<rect x="{px_ + 2}" y="{by + 2}" width="4" height="4"/></g>')
+    elif bug_mood == "grin":                               # gloating
+        o.append(f'<text class="b ha" x="{bx - 6}" y="{by + 22}" font-size="10" style="fill:{t["bug"]}">HA</text>')
+        o.append(f'<text class="b ha" x="{bx + 86}" y="{by + 10}" font-size="10" '
+                 f'style="fill:{t["bug"]};animation-delay:.9s">HA</text>')
     o.append(f'<text class="m b" x="483" y="{GROUND + 16}" font-size="10" text-anchor="middle">{esc(VILLAIN_NAME)}</text>')
 
-    # things being thrown
+    # things being thrown, with a short trail and sparks where they land
     if hero_shoots:
-        o.append(f'<g class="shot sh"><rect x="112" y="200" width="8" height="8" fill="{t["hero"]}"/>'
-                 f'<rect x="114" y="202" width="4" height="4" fill="{t["hero_hi"]}"/></g>')
+        for k, (size, op) in enumerate(((8, 1), (6, .55), (4, .3))):
+            o.append(f'<g class="shot sh"{delay(k * .05)} opacity="{op}"><rect x="{114 + (8 - size) / 2}" '
+                     f'y="{248 + (8 - size) / 2}" width="{size}" height="{size}" fill="{t["hero"]}"/></g>')
+        o.append(f'<g class="shot sh"><rect x="116" y="250" width="4" height="4" fill="{t["hero_hi"]}"/></g>')
+        o.append(burst(448, 236, t["hero_hi"], 0))
     if bug_shoots:
-        o.append(f'<g class="shot sb"><rect x="440" y="196" width="8" height="8" fill="{t["bug"]}"/>'
-                 f'<rect x="442" y="198" width="4" height="4" fill="{t["bug_hi"]}"/></g>')
+        for k, (size, op) in enumerate(((8, 1), (6, .55), (4, .3))):
+            o.append(f'<g class="shot sb"{delay(bug_wait + k * .05)} opacity="{op}"><rect x="{440 + (8 - size) / 2}" '
+                     f'y="{232 + (8 - size) / 2}" width="{size}" height="{size}" fill="{t["bug"]}"/></g>')
+        o.append(f'<g class="shot sb"{delay(bug_wait)}><rect x="442" y="234" width="4" height="4" fill="{t["bug_hi"]}"/></g>')
+        o.append(burst(116, 242, t["bug_hi"], bug_wait))
+    if mode == "dark":
+        o.append(f'<rect class="scan" x="{SX}" y="{SY}" width="{SW}" height="50" fill="url(#sb)"/>')
     o.append('</g>')  # end scene clip
 
     # speech bubbles sit above the pixel layer so their text stays smooth
-    o.append(bubble(26, 86, 164, 40, 70, HERO_LINES, t))
-    o.append(bubble(368, 86, 164, 40, 476, bug_lines(stats), t))
+    o.append(bubble(26, 142, 164, 40, 70, HERO_LINES, t))
+    o.append(bubble(368, 142, 164, 40, 476, bug_lines(stats), t))
     if mode == "dark":
-        o.append('<rect x="16" y="52" width="524" height="240" rx="8" fill="url(#scan)"/>')
-    o.append(f'<rect x="16.5" y="52.5" width="523" height="239" rx="8" fill="none" stroke="{t["line"]}"/>')
+        o.append(f'<rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" rx="8" fill="url(#scan)"/>')
+    o.append(f'<rect x="{SX}.5" y="{SY}.5" width="{SW - 1}" height="{SH - 1}" rx="8" fill="none" stroke="{t["line"]}"/>')
 
     # ---- report panel --------------------------------------------------
-    px0, pw = 556, 268
-    o.append(f'<rect x="{px0}.5" y="52.5" width="{pw - 1}" height="239" rx="8" fill="{t["panel"]}" stroke="{t["line"]}"/>')
-    o.append(f'<text class="b sp" x="{px0 + 16}" y="77" font-size="11">{esc(words["panel"])}</text>')
-    o.append(f'<rect class="live" x="{px0 + pw - 54}" y="69" width="7" height="7" fill="{status_col}"/>')
-    o.append(f'<text class="m" x="{px0 + pw - 16}" y="77" font-size="10" text-anchor="end">LIVE</text>')
-    o.append(f'<rect x="{px0 + 16}" y="88" width="{pw - 32}" height="1" fill="{t["line"]}"/>')
-    o.append(f'<text class="m" x="{px0 + 16}" y="110" font-size="11">STATUS</text>')
-    o.append(f'<text class="b" x="{px0 + pw - 16}" y="110" font-size="12" text-anchor="end" '
-             f'style="fill:{status_col}">{esc(words["status"])}</text>')
+    xl, xr = PANEL_X + 14, PANEL_X + PANEL_W - 14
+    o.append(f'<rect x="{PANEL_X}.5" y="{SY}.5" width="{PANEL_W - 1}" height="{SH - 1}" rx="8" fill="{t["panel"]}" stroke="{t["line"]}"/>')
+    o.append(f'<text class="b sp" x="{xl}" y="77" font-size="11">{esc(words["panel"])}</text>')
+    o.append(f'<circle class="ping" style="transform-origin:{xr - 37}px 73px" cx="{xr - 37}" cy="73" r="4" fill="{status_col}"/>')
+    o.append(f'<circle cx="{xr - 37}" cy="73" r="4" fill="{status_col}"/>')
+    o.append(f'<text class="m" x="{xr}" y="77" font-size="10" text-anchor="end">LIVE</text>')
+    o.append(R(xl, 88, PANEL_W - 28, 1, t["line"]))
+    o.append(f'<g class="row"{delay(.2)}><text class="m" x="{xl}" y="112" font-size="11">STATUS</text>'
+             f'<text class="b pulse" x="{xr}" y="112" font-size="12.5" text-anchor="end" '
+             f'style="fill:{status_col}">{esc(words["status"])}</text></g>')
     for i, (label, value) in enumerate(words["rows"]):
-        y = 134 + i * 22
-        o.append(f'<text class="m" x="{px0 + 16}" y="{y}" font-size="11">{esc(label)}</text>')
-        o.append(f'<text class="b" x="{px0 + pw - 16}" y="{y}" font-size="12" text-anchor="end">{esc(value)}</text>')
-    o.append(f'<text class="m" x="{px0 + 16}" y="250" font-size="11">{esc(words["bar"])}</text>')
+        y = 138 + i * 24
+        extra = ""
+        if "STREAK" in label:                              # longer streak, more flames
+            flames = sum(stats["streak"] >= n for n in (3, 7, 14, 30))
+            fpal = dict(f=t["flame"], y=t["flame_hi"])
+            for k in range(flames):
+                fx = xl + len(label) * 6.7 + 8 + k * 13
+                extra += f'<g class="fk"{delay(k * .1)}>{sprite(FLAME, fpal, 2, round(fx), y - 11)}</g>'
+        o.append(f'<g class="row"{delay(.3 + i * .1)}><text class="m" x="{xl}" y="{y}" font-size="11">{esc(label)}</text>'
+                 f'{extra}<text class="b" x="{xr}" y="{y}" font-size="12" text-anchor="end">{esc(value)}</text></g>')
+
+    # the last 30 days at a glance
+    o.append(f'<g class="row"{delay(.7)}><text class="m" x="{xl}" y="242" font-size="11">LAST 30 DAYS</text>'
+             f'<text class="b" x="{xr}" y="242" font-size="11" text-anchor="end">{esc(words["strip"])}</text></g>')
+    last30 = stats["last30"]
+    for i, (_, n) in enumerate(last30):
+        x = xl + i * 8
+        if i == len(last30) - 1 and stats["today_open"]:
+            o.append(f'<rect class="pend" x="{x + .5}" y="250.5" width="5" height="7" fill="none" stroke="{t["warn"]}"/>')
+        else:
+            o.append(f'<rect class="seg"{delay(.9 + i * .03)} x="{x}" y="250" width="6" height="8" '
+                     f'fill="{t["hero"] if n > 0 else t["bug"]}"/>')
+
     share = words["bar_share"]
     filled = max(1 if share > 0 else 0, round(share * 10))
-    o.append(f'<text class="b" x="{px0 + pw - 16}" y="250" font-size="11" text-anchor="end">{round(share * 100)}%</text>')
     bar_col = t[words["bar_side"]]
+    o.append(f'<g class="row"{delay(.8)}><text class="m" x="{xl}" y="284" font-size="11">{esc(words["bar"])}</text>'
+             f'<text class="b" x="{xr}" y="284" font-size="11" text-anchor="end">{round(share * 100)}%</text></g>')
+    lit = []
     for i in range(10):
         on = i < filled
-        anim = f'class="seg" style="animation-delay:{.6 + i * .08:.2f}s" ' if on else ""
-        o.append(f'<rect {anim}x="{px0 + 16 + i * 24}" y="260" width="20" height="14" '
-                 f'fill="{bar_col if on else t["line"]}"/>')
+        anim = f'class="seg"{delay(1.2 + i * .08)} ' if on else ""
+        seg = f'x="{xl + i * 24}" y="292" width="20" height="14"'
+        o.append(f'<rect {anim}{seg} fill="{bar_col if on else t["line"]}"/>')
+        if on:
+            lit.append(f"<rect {seg}/>")
+    if lit:
+        o.append(f'<clipPath id="bs">{"".join(lit)}</clipPath><g clip-path="url(#bs)">'
+                 f'<rect class="shine" x="{xl - 40}" y="290" width="22" height="18" fill="#fff" opacity=".4"/></g>')
 
     # ---- bottom strip --------------------------------------------------
     chip_w = len(words["chip"]) * 7.4 + 16
-    o.append(f'<rect x="16" y="304" width="{chip_w:.0f}" height="20" rx="3" fill="{t["text"]}"/>')
-    o.append(f'<text class="b sp" x="{16 + chip_w / 2:.1f}" y="318" font-size="10.5" text-anchor="middle" '
+    o.append(f'<rect x="16" y="336" width="{chip_w:.0f}" height="20" rx="3" fill="{t["text"]}"/>')
+    o.append(f'<text class="b sp" x="{16 + chip_w / 2:.1f}" y="350" font-size="10.5" text-anchor="middle" '
              f'style="fill:{t["bg"]}">{esc(words["chip"])}</text>')
-    o.append(f'<text x="{16 + chip_w + 12:.0f}" y="319" font-size="12.5">{esc(words["report"])}</text>')
+    o.append(typed(words["report"], round(16 + chip_w + 12), 351, 12.5, 1.0))
     lx = 16
     swatches = [("fill", t["hero"]), ("fill", t["bug"]), ("open", t["warn"])]
     for (kind, col), label in zip(swatches, words["legend"]):
         if kind == "fill":
-            o.append(f'<rect x="{lx}" y="337" width="10" height="10" fill="{col}"/>')
+            o.append(f'<rect x="{lx}" y="369" width="10" height="10" fill="{col}"/>')
         else:
-            o.append(f'<rect x="{lx + 1}" y="338" width="8" height="8" fill="none" stroke="{col}" '
+            o.append(f'<rect x="{lx + 1}" y="370" width="8" height="8" fill="none" stroke="{col}" '
                      f'stroke-width="2" stroke-dasharray="2 2"/>')
-        o.append(f'<text class="m" x="{lx + 16}" y="346" font-size="11">{esc(label)}</text>')
+        o.append(f'<text class="m" x="{lx + 16}" y="378" font-size="11">{esc(label)}</text>')
         lx += 16 + len(label) * 6.62 + 26
-    o.append(f'<text class="m" x="16" y="370" font-size="11" font-style="italic">{esc(words["hint"])}</text>')
-    o.append(f'<text class="m" x="{W - 18}" y="370" font-size="10" text-anchor="end">rebuilt every 6h by a GitHub Action</text>')
+    o.append(f'<text class="m" x="16" y="402" font-size="11" font-style="italic">{esc(words["hint"])}</text>')
+    o.append(f'<text class="m" x="{W - 18}" y="402" font-size="10" text-anchor="end">rebuilt every 6h by a GitHub Action</text>')
     o.append("</svg>")
     return "".join(o)
 
@@ -603,13 +908,14 @@ def footer(mode):
     t = THEMES[mode]
     w, h, base = 840, 64, 46
     rnd = random.Random(3)
-    pal = dict(o=t["outline"] if mode == "light" else t["bug_lo"], b=t["bug"], p=t["outline"])
+    bug_pal = dict(o=t["outline"] if mode == "light" else t["bug_lo"], b=t["bug"], p=t["outline"])
+    hero_pal = dict(a=t["warn"], h=t["hero"], e=t["visor"], s=t["hero_lo"], o=t["hero_lo"])
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" '
          f'aria-label="Repo City skyline. Come back tomorrow, it changes every day.">',
          f'<style>text{{font-family:{FONT};fill:{t["mute"]}}}'
-         '.run{animation:run 26s linear infinite}.a{animation:a .4s steps(1) infinite}'
-         '.w{animation:w 3s steps(1) infinite}'
-         '@keyframes run{from{transform:translateX(860px)}to{transform:translateX(-40px)}}'
+         '.run{animation:run 22s linear infinite}.a{animation:a .4s steps(1) infinite}'
+         '.c{animation:a .3s steps(1) infinite .15s}.w{animation:w 3s steps(1) infinite}'
+         '@keyframes run{from{transform:translateX(900px)}to{transform:translateX(-120px)}}'
          '@keyframes a{0%,49%{transform:translateY(0)}50%,100%{transform:translateY(-2px)}}'
          '@keyframes w{0%,49%{opacity:1}50%,100%{opacity:.2}}'
          '@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>',
@@ -618,16 +924,17 @@ def footer(mode):
     while x < w:
         bw = rnd.choice([18, 24, 30, 36])
         bh = rnd.randint(8, 30)
-        o.append(f'<rect x="{x}" y="{base - bh}" width="{bw}" height="{bh}" fill="{t["tower_hero"]}"/>')
+        o.append(R(x, base - bh, bw, bh, t["tower_hero"]))
         for wy in range(base - bh + 5, base - 5, 8):
             for wx in range(x + 4, x + bw - 5, 8):
                 if rnd.random() < 0.45:
                     cls = ' class="w"' if rnd.random() < 0.2 else ""
-                    o.append(f'<rect{cls} style="animation-delay:{rnd.random() * 3:.1f}s" x="{wx}" y="{wy}" '
-                             f'width="3" height="3" fill="{t["hero"]}"/>')
+                    o.append(f'<rect{cls}{delay(rnd.random() * 3)} x="{wx}" y="{wy}" width="3" height="3" fill="{t["hero"]}"/>')
         x += bw + rnd.choice([0, 0, 4])
-    o.append(f'<rect x="0" y="{base}" width="{w}" height="2" fill="{t["ground_hi"]}"/>')
-    o.append(f'<g class="run"><g class="a">{sprite(MINI_BUG, pal, 3, 0, base - 18)}</g></g>')
+    o.append(R(0, base, w, 2, t["ground_hi"]))
+    # the builder chases a stray bug along the street, for ever
+    o.append(f'<g class="run"><g class="a">{sprite(MINI_BUG, bug_pal, 3, 0, base - 18)}</g>'
+             f'<g class="c">{sprite(MINI_HERO, hero_pal, 3, 62, base - 21)}</g></g>')
     o.append("</g>")
     o.append(f'<text x="{w / 2}" y="60" font-size="10.5" text-anchor="middle">'
              'come back tomorrow. the skyline changes every day.</text></svg>')
